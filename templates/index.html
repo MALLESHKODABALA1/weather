@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Weather Feel Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .weather-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            display: none;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .temperature-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .feels-like {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-transform: capitalize;
+        }
+
+        .advice {
+            color: #666;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #f44336;
+            color: #c33;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .weather-icon {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="weather-icon">🌤️</div>
+            <h1>Weather Feel Predictor</h1>
+            <p>Discover how the temperature really feels</p>
+        </div>
+
+        <form id="weatherForm">
+            <div class="input-group">
+                <label for="temperature">Enter Temperature (°C)</label>
+                <input 
+                    type="number" 
+                    id="temperature" 
+                    name="temperature" 
+                    step="0.1" 
+                    min="-50" 
+                    max="60" 
+                    placeholder="e.g., 25"
+                    required
+                >
+            </div>
+            
+            <button type="submit" class="predict-btn">Predict How It Feels</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">Analyzing weather conditions...</p>
+        </div>
+
+        <div class="result" id="result">
+            <h3>🌡️ Weather Prediction</h3>
+            <div class="temperature-display" id="tempDisplay"></div>
+            <div class="feels-like" id="feelsLike"></div>
+            <div class="advice" id="advice"></div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by Nearest Neighbor Algorithm</p>
+            <p>🔬 Machine Learning for Everyday Life</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('weatherForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const temperature = document.getElementById('temperature').value;
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            
+            // Show loading
+            loadingDiv.classList.add('show');
+            resultDiv.classList.remove('show');
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `temperature=${encodeURIComponent(temperature)}`
+                });
+                
+                const data = await response.json();
+                
+                // Hide loading
+                loadingDiv.classList.remove('show');
+                
+                if (data.success) {
+                    // Show success result
+                    document.getElementById('tempDisplay').textContent = `${data.temperature}°C`;
+                    document.getElementById('feelsLike').textContent = `Feels ${data.feels_like}`;
+                    document.getElementById('advice').textContent = data.advice;
+                    resultDiv.classList.remove('error');
+                    resultDiv.classList.add('show');
+                } else {
+                    // Show error
+                    document.getElementById('tempDisplay').textContent = '⚠️ Error';
+                    document.getElementById('feelsLike').textContent = '';
+                    document.getElementById('advice').textContent = data.error;
+                    resultDiv.classList.add('error');
+                    resultDiv.classList.add('show');
+                }
+                
+            } catch (error) {
+                // Hide loading and show error
+                loadingDiv.classList.remove('show');
+                document.getElementById('tempDisplay').textContent = '⚠️ Error';
+                document.getElementById('feelsLike').textContent = '';
+                document.getElementById('advice').textContent = 'Failed to connect to server. Please try again.';
+                resultDiv.classList.add('error');
+                resultDiv.classList.add('show');
+            }
+        });
+
+        // Add input validation
+        document.getElementById('temperature').addEventListener('input', function(e) {
+            const value = parseFloat(e.target.value);
+            if (value < -50 || value > 60) {
+                e.target.setCustomValidity('Temperature must be between -50°C and 60°C');
+            } else {
+                e.target.setCustomValidity('');
+            }
+        });
+    </script>
+</body>
+</html>
